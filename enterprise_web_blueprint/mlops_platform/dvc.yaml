@@ -1,0 +1,39 @@
+stages:
+  generate:
+    cmd: python src/data/generate_synthetic.py --rows 50000 --fraud-rate 0.04
+    deps:
+      - src/data/generate_synthetic.py
+    outs:
+      - data/bronze
+  etl:
+    cmd: python src/data/etl_pipeline.py
+    deps:
+      - data/bronze
+      - src/data/etl_pipeline.py
+    outs:
+      - data/silver
+  validate:
+    cmd: python src/quality/validate_data.py
+    deps:
+      - data/silver
+      - src/quality/validate_data.py
+    outs:
+      - reports/dq_report.html
+  features:
+    cmd: python src/features/build_features.py
+    deps:
+      - data/silver
+      - src/features/build_features.py
+    outs:
+      - data/gold
+  train:
+    cmd: python src/models/train_pipeline.py --config configs/prod.yaml
+    deps:
+      - data/gold
+      - src/models/train_pipeline.py
+      - configs/prod.yaml
+    outs:
+      - artifacts/model_bundle.joblib
+    metrics:
+      - reports/metrics.json:
+          cache: false

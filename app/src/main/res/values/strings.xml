@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AuditGuard</string>
+    <string name="nav_queue">Queue</string>
+    <string name="nav_scorer">Scorer</string>
+    <string name="nav_monitor">Monitor</string>
+    <string name="nav_blueprint">Blueprint</string>
+</resources>

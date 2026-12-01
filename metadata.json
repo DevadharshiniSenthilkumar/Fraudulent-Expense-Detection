@@ -1,0 +1,6 @@
+{
+  "name": "AuditGuard",
+  "description": "Enterprise Fraudulent Employee Expense Detection workbench featuring a 6-layer hybrid risk scorer, synthetic 5-table claim generator with fraud injection, explainable audit triage, drift & KPI telemetry, and the 32-stage MLOps blueprint.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

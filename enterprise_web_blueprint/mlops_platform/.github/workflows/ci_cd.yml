@@ -1,0 +1,18 @@
+name: AuditGuard CI-CD
+on:
+  push:
+    branches: [dev, qa, main]
+
+jobs:
+  ci-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt flake8 black bandit
+      - run: flake8 src tests --max-line-length=120
+      - run: pytest tests/
+      - run: bandit -r src/
+      - run: docker build -t auditguard-api:${{ github.sha }} .

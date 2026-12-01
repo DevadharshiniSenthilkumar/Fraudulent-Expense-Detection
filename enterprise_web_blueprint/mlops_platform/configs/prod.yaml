@@ -1,0 +1,17 @@
+environment: prod
+model_name: expense_fraud_detector
+champion_alias: champion
+data_path: s3://auditguard-prod-gold/features.parquet
+fusion_weights:
+  rule: 0.15
+  dup: 0.20
+  vendor: 0.15
+  anomaly: 0.20
+  prob: 0.30
+thresholds:
+  medium: 40.0
+  high: 70.0
+drift:
+  psi_alert_threshold: 0.20
+  retrain_cron: "0 2 1 * *"
+audit_retention_years: 7

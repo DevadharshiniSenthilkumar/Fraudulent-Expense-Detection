@@ -1,0 +1,15 @@
+environment: qa
+model_name: expense_fraud_detector
+model_stage: Staging
+data_path: s3://auditguard-qa-gold/features.parquet
+fusion_weights:
+  rule: 0.15
+  dup: 0.20
+  vendor: 0.15
+  anomaly: 0.20
+  prob: 0.30
+thresholds:
+  medium: 40.0
+  high: 70.0
+drift:
+  psi_alert_threshold: 0.20

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditGuard — Enterprise Fraudulent Employee Expense Detection</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">AG</div>
+        <div>
+          <div class="brand-title">AuditGuard</div>
+          <div class="brand-sub">Expense Fraud MLOps</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-item active" data-tab="queue">Audit Triage Queue</button>
+        <button class="nav-item" data-tab="scorer">Live /v1/predict Scorer</button>
+        <button class="nav-item" data-tab="monitor">EDA, Stats & Drift</button>
+        <button class="nav-item" data-tab="blueprint">32-Stage Blueprint</button>
+      </nav>
+
+      <div class="rbac-box">
+        <label for="rbacRoleSelect" class="mono-label">STAGE 21: RBAC ROLE</label>
+        <select id="rbacRoleSelect">
+          <option value="AUDITOR">Auditor</option>
+          <option value="FINANCE_MANAGER" selected>Finance Manager</option>
+          <option value="ML_ENGINEER">ML Engineer</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+        <p id="rbacPermissionsText" class="muted-small"></p>
+      </div>
+
+      <div class="model-pill">
+        <span class="dot live"></span>
+        <span id="sidebarModelVersion">expense_fraud_detector:v3.2</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">ENTERPRISE EXPENSE FORENSICS WORKBENCH</span>
+          <h1 id="pageTitle">Audit Triage Queue</h1>
+        </div>
+        <div class="topbar-actions">
+          <button id="themeToggleBtn" class="btn btn-outline">Toggle Light/Dark</button>
+          <button id="generateBatchBtn" class="btn btn-primary">+ Simulate Stage 2 ETL Batch</button>
+        </div>
+      </header>
+
+      <div id="toastBanner" class="toast hidden"></div>
+
+      <!-- TAB 1: AUDIT TRIAGE QUEUE -->
+      <section id="tab-queue" class="tab-panel active">
+        <div class="kpi-grid" id="queueKpiGrid"></div>
+
+        <div class="toolbar">
+          <input id="queueSearchInput" type="search" placeholder="Search claim ID, employee, vendor, category, or reason..." />
+          <div class="chip-group" id="queueFilterChips">
+            <button class="chip active" data-filter="ALL">All</button>
+            <button class="chip" data-filter="HIGH">HIGH ≥70</button>
+            <button class="chip" data-filter="MEDIUM">MEDIUM 40–70</button>
+            <button class="chip" data-filter="LOW">LOW &lt;40</button>
+            <button class="chip" data-filter="PENDING">Pending</button>
+            <button class="chip" data-filter="CONFIRMED_FRAUD">Confirmed Fraud</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Employee / Grade</th>
+                <th>Category &amp; Vendor</th>
+                <th>Amount (₹)</th>
+                <th>Risk Score</th>
+                <th>Top Reason (SHAP)</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="claimsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE /v1/predict SCORER -->
+      <section id="tab-scorer" class="tab-panel">
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>POST /v1/predict — Claim Simulator</h2>
+              <span class="mono-badge" id="liveLatencyBadge">0.6 ms (SLA &lt;200ms)</span>
+            </div>
+            <div class="preset-row">
+              <span class="mono-label">Fraud Presets:</span>
+              <button class="chip" data-preset="split">Split Billing</button>
+              <button class="chip" data-preset="ghost">Ghost Vendor + Shared Bank</button>
+              <button class="chip" data-preset="weekend">Weekend Office</button>
+              <button class="chip" data-preset="duplicate">Duplicate + Collusion</button>
+              <button class="chip" data-preset="legit">Legit Meal</button>
+            </div>
+            <div class="form-grid">
+              <label>Employee Grade
+                <select id="simGrade">
+                  <option value="L1">L1</option>
+                  <option value="L2" selected>L2</option>
+                  <option value="L3">L3</option>
+                  <option value="L4">L4</option>
+                </select>
+              </label>
+              <label>Category
+                <select id="simCategory">
+                  <option value="TRAVEL">Travel</option>
+                  <option value="LODGING">Lodging</option>
+                  <option value="MEALS">Meals</option>
+                  <option value="SOFTWARE">Software (Office-Only)</option>
+                  <option value="OFFICE_SUPPLIES">Office Supplies (Office-Only)</option>
+                  <option value="CLIENT_ENTERTAINMENT">Client Entertainment</option>
+                </select>
+              </label>
+              <label>Amount (INR ₹)
+                <input id="simAmount" type="number" value="38500" min="1" />
+              </label>
+              <label>Vendor Name
+                <input id="simVendor" type="text" value="Kestrel Logistics LLP" />
+              </label>
+            </div>
+            <div class="toggle-grid">
+              <label class="toggle"><input type="checkbox" id="simHasReceipt" /> Receipt Attached (&gt;₹2,500 rule)</label>
+              <label class="toggle"><input type="checkbox" id="simGhostVendor" checked /> Ghost Vendor (1 employee only)</label>
+              <label class="toggle"><input type="checkbox" id="simSharedBank" /> Shared Bank Account</label>
+              <label class="toggle"><input type="checkbox" id="simFuzzyDup" /> Fuzzy Duplicate (±3d, ±2%)</label>
+              <label class="toggle"><input type="checkbox" id="simWeekend" /> Weekend / Holiday Claim</label>
+              <label class="toggle"><input type="checkbox" id="simCollusion" /> Employee–Approver Collusion</label>
+            </div>
+            <button id="ingestLiveBtn" class="btn btn-primary full-width">Score &amp; Ingest to Audit Queue</button>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <h2>6-Layer Hybrid Breakdown</h2>
+              <div class="score-hero">
+                <div class="score-circle" id="liveScoreCircle">
+                  <span id="liveScoreNumber">0</span>
+                  <small id="liveScoreBucket">LOW</small>
+                </div>
+                <div id="liveReasonsList" class="reasons-box"></div>
+              </div>
+              <div id="liveLayerBars" class="layer-bars"></div>
+              <pre id="liveJsonOutput" class="code-block"></pre>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Stage 13/14: YAML Fusion Weights</h2>
+                <button id="resetWeightsBtn" class="btn btn-outline btn-sm">Reset Defaults</button>
+              </div>
+              <p id="weightsRbacNotice" class="muted-small"></p>
+              <div id="weightsSliders" class="weights-box"></div>
+              <button id="applyWeightsBtn" class="btn btn-primary full-width">Hot-Reload Fusion Config &amp; Re-Score All</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EDA, STATS, DRIFT & KPIS -->
+      <section id="tab-monitor" class="tab-panel">
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Stage 22–24: Evidently PSI Drift &amp; CT Retrain</h2>
+              <span id="driftStatusBadge" class="badge badge-low">HEALTHY</span>
+            </div>
+            <div class="kpi-grid compact" id="driftKpiGrid"></div>
+            <div class="row-actions">
+              <button id="simulateDriftBtn" class="btn btn-outline">Simulate PSI Drift Spike</button>
+              <button id="triggerRetrainBtn" class="btn btn-primary">Trigger CT Retrain &amp; Canary</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Stage 4 &amp; 22: Risk Score Histogram</h2>
+            <canvas id="histogramCanvas" width="520" height="190"></canvas>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h2>Stage 4: Employee–Approver Collusion &amp; Ghost Clusters</h2>
+            <canvas id="heatmapCanvas" width="520" height="210"></canvas>
+          </div>
+          <div class="card">
+            <h2>Stage 16: Fairlearn Bias &amp; Parity Audit</h2>
+            <table class="data-table compact">
+              <thead>
+                <tr><th>Group</th><th>Dim</th><th>Flag %</th><th>FPR %</th><th>DPD</th></tr>
+              </thead>
+              <tbody id="fairnessTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Stage 5: Statistical Hypothesis Tests (Bonferroni α = 0.0071)</h2>
+          <table class="data-table compact">
+            <thead>
+              <tr><th>Test</th><th>Business Question</th><th>Statistic</th><th>p-Value</th><th>Interpretation</th></tr>
+            </thead>
+            <tbody id="statsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Stage 29: Immutable Structured JSON Audit Trail</h2>
+          <div id="auditLogList" class="audit-log-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 32-STAGE BLUEPRINT & DELIVERABLES -->
+      <section id="tab-blueprint" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Final Deliverables Checklist (9/9 Enterprise Artifacts)</h2>
+            <span id="deliverableProgressLabel" class="mono-badge">0 / 9</span>
+          </div>
+          <div class="progress-track"><div id="deliverableProgressBar" class="progress-fill"></div></div>
+          <div id="deliverablesChecklist" class="checklist-grid"></div>
+        </div>
+
+        <div class="toolbar">
+          <input id="blueprintSearchInput" type="search" placeholder="Filter 32 stages by tool or keyword (DVC, Feast, Optuna, SHAP, FastAPI, Terraform)..." />
+          <div class="chip-group" id="blueprintPhaseChips"></div>
+        </div>
+
+        <div id="stagesContainer" class="stages-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CLAIM DETAIL & SHAP MODAL -->
+  <div id="claimModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="modalClaimId" class="mono-badge"></span>
+          <h2 id="modalClaimTitle"></h2>
+        </div>
+        <button id="closeModalBtn" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
